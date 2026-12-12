@@ -17,20 +17,23 @@ public class DriveBlobContainerClient : IBlobContainerClient
         return new DriveBlobClient(Path.Combine(_path, blobName.Replace('/', Path.DirectorySeparatorChar)));
     }
 
+    /// <summary>
+    /// Returns all files inside the given folder (recursively). Like the Azure implementation, the returned blob names consist
+    /// of the given folder followed by the path of the file relative to that folder, using '/' as the path delimiter.
+    /// </summary>
     public async IAsyncEnumerable<IBlobHierarchyItem> GetBlobsByHierarchy(string folder)
     {
         await Task.CompletedTask;
 
-        if (Directory.Exists(_path))
-        {
-            foreach (var path in Directory.GetFiles(_path, "*", SearchOption.AllDirectories))
-            {
-                if (!path.StartsWith(_path, StringComparison.OrdinalIgnoreCase))
-                {
-                    throw new Exception($"This should not happen.");
-                }
+        var folderPath = Path.Combine(_path, folder.Replace('/', Path.DirectorySeparatorChar));
 
-                yield return new DriveBlobHierarchyItem(path[_path.Length..]);
+        if (Directory.Exists(folderPath))
+        {
+            foreach (var path in Directory.GetFiles(folderPath, "*", SearchOption.AllDirectories))
+            {
+                var relativePath = Path.GetRelativePath(folderPath, path).Replace(Path.DirectorySeparatorChar, '/');
+
+                yield return new DriveBlobHierarchyItem($"{folder}/{relativePath}", new FileInfo(path).Length);
             }
         }
     }

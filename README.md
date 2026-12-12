@@ -42,13 +42,14 @@ Usage: `blob-backup <file-system-folder> <blob-storage-folder> [options]`
 | `-f` or `--fake`                  | Do not upload anything, but show what would have been done. |
 | `-na` or `--no-azure`             | Do not use Azure but use the file system instead. Use a full path as `<blob-storage-folder>` and the backup is stored in that folder. You are still asked for a connection string the first time; enter `UseDevelopmentStorage=true`. |
 | `-nc` or `--no-compression`       | Do not compress shards. |
-| `-pi` or `--print-index`          | Print the index. No backup or restore is done. |
+| `-pi` or `--print-index`          | Print the relative paths of all files in the index. No backup or restore is done. |
 | `-r` or `--restore`               | Restore the file system folder (instead of doing a backup). The folder needs to be empty. |
 | `-ri` or `--reset-index`          | Replace the shard tokens in the index by the shard tokens found in the `shard-tokens` folder in the blob storage. Also, file tokens that reference non-existing chunks are deleted. |
 | `-rp <path>` or `--restore-prefix <path>` | Only restore the files of which the relative path starts with the given path. |
 | `-s <identifier>` or `--secrets <identifier>`  | The secrets to use. For each identifier the secrets are stored separately. Defaults to "default". Use different identifiers to back up to different storage accounts or with different cipher keys. |
 | `-sf <path>` or `--secrets-folder <path>` | The folder to store the secrets. Defaults to the folder `blob-backup` inside the local application data folder (e.g. `%LOCALAPPDATA%\blob-backup` on Windows). The secrets for each identifier are stored in a subfolder. |
 | `-smk` or `--set-main-key`        | Set the main cipher key. This command is only for debugging, as you normally do not know the main cipher key. No backup or restore is done. |
+| `-st` or `--stats`                | Print an overview of the files in the blob storage folder: for each kind of file (see [Files](#files)) the number of files, the total, average and largest size, and the access tiers. The cipher key is not needed. No backup or restore is done. See [Examples](#examples). |
 | `-ss <MiB>` or `--shard-size <MiB>`     | The target shard size. Defaults to 512 MiB. If you change the shard size of an existing backup then files larger than the shard size need to be uploaded again after an index reset. |
 | `-v` or `--verbose`               | Print debugging information. |
 | `-7` or `--7zip`                  | Use 7-Zip to compress the files. To use this feature the program 7-Zip needs to be installed on the system and the PATH environment variable needs to include the path to the `7z` executable. |
@@ -67,6 +68,31 @@ Show what would be uploaded without uploading anything:
 ```
 blob-backup C:\data my-backup --fake
 ```
+
+Show how many files are stored in the blob storage and how large they are:
+
+```
+blob-backup C:\data my-backup --stats
+```
+
+The sizes are the sizes of the files as they are stored in the blob storage, so after compression and encryption. For example:
+
+```
+Files in blob storage folder 'my-backup':
+
+Kind                     Files  Total size     Average   Largest  Access tiers
+------------------------------------------------------------------------------
+main-cipher-key              1        96 B        96 B      96 B  Hot: 1
+main-cipher-key-backups      1        96 B        96 B      96 B  Hot: 1
+index                        1       640 B       640 B     640 B  Hot: 1
+index-backups                1       640 B       640 B     640 B  Hot: 1
+shard-tokens                 5       960 B       192 B     256 B  Hot: 5
+shards                       5    5.28 MiB    1.06 MiB  1.28 MiB  Hot: 5
+------------------------------------------------------------------------------
+total                       14    5.29 MiB  386.63 KiB  1.28 MiB  Hot: 14
+```
+
+Only kinds of files that exist are listed. Files that are not recognized are listed as `other`. When using Azure, the access tiers show which files are in the archive tier and which have been copied to the hot tier.
 
 Restore a backup. This takes two steps because the shards are in the archive access tier. First start copying the shards to the hot access tier, which can take up to 15 hours:
 

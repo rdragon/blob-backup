@@ -154,6 +154,17 @@ public class BlobProvider
     }
 
     /// <summary>
+    /// Lists all blobs found inside the blob storage folder. The blobs are not downloaded.
+    /// </summary>
+    public async IAsyncEnumerable<IBlobHierarchyItem> GetBlobs()
+    {
+        await foreach (var hierarchyItem in Container.GetBlobsByHierarchy(folder: _settings.BlobStorageFolder))
+        {
+            yield return hierarchyItem;
+        }
+    }
+
+    /// <summary>
     /// Downloads all shard tokens found inside the "shard-tokens" folder.
     /// </summary>
     public async IAsyncEnumerable<(ShardId shardId, ShardToken shardToken)> DownloadShardTokens()

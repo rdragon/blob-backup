@@ -65,6 +65,7 @@ public class ServiceProviderProvider
         services.TryAddSingleton<RestoreProvider>();
         services.TryAddSingleton<FileProvider>();
         services.TryAddSingleton<BlobProvider>();
+        services.TryAddSingleton<StatsProvider>();
         services.TryAddSingleton<Index>();
         services.TryAddSingleton<IndexMonitor>();
         services.TryAddSingleton<Cipher>();

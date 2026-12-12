@@ -24,6 +24,7 @@ var fake = AddFake(app);
 var noAzure = AddNoAzure(app);
 var noCompression = AddNoCompression(app);
 var printIndex = AddPrintIndex(app);
+var stats = AddStats(app);
 var restore = AddRestore(app);
 var restorePrefix = AddRestorePrefix(app);
 var resetIndex = AddResetIndex(app);
@@ -81,6 +82,11 @@ app.OnExecuteAsync(async _ =>
             Console.WriteLine(JsonSerializer.Serialize(
                 index.FileTokens.Select(token => token.Key.RelativePath),
                 new JsonSerializerOptions { WriteIndented = true }));
+        }
+        else if (stats.HasValue())
+        {
+            var blobStats = await serviceProvider.GetRequiredService<StatsProvider>().GetStats();
+            Console.WriteLine(blobStats.Format());
         }
         else if (copyShards.HasValue())
         {
@@ -211,7 +217,16 @@ static CommandOption AddPrintIndex(CommandLineApplication command)
 {
     return command.Option(
         "-pi|--print-index",
-        "Print the index. No backup or restore is done.",
+        "Print the relative paths of all files in the index. No backup or restore is done.",
+        CommandOptionType.NoValue);
+}
+
+static CommandOption AddStats(CommandLineApplication command)
+{
+    return command.Option(
+        "-st|--stats",
+        "Print an overview of the files in the blob storage folder: for each kind of file the number of files, " +
+        "the sizes and the access tiers. The cipher key is not needed. No backup or restore is done.",
         CommandOptionType.NoValue);
 }
 
