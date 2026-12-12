@@ -39,11 +39,17 @@ public class BackupProviderTest
             var box = createBox();
             var fileId = random.GetFileId();
             await box.FileProvider.WriteAllBytes(fileId, random.GetBytes());
+            var firstLastWriteTimeUtc = box.FileProvider.GetFileInfo(fileId).lastWriteTimeUtc;
             await box.BackupProvider.BackupFileSystemFolder();
 
             box = createBox();
             var expectedBytes = random.GetBytes();
             await box.FileProvider.WriteAllBytes(fileId, expectedBytes);
+
+            // A file is only backed up again if its size or last modified date changed. The new bytes often have the same size as
+            // the old bytes, and the file system clock is coarse, so without this line the two writes can get the same last
+            // modified date and the modification would not be noticed.
+            box.FileProvider.SetLastWriteTimeUtc(fileId, firstLastWriteTimeUtc.AddSeconds(1));
             await box.BackupProvider.BackupFileSystemFolder();
             box.FileProvider.DeleteFileSystemFolderContents();
 
